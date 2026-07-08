@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Сортировка: Причастие или деепричастие</title>
+<style>
+  * { box-sizing: border-box; }
+  
+  body {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: url('assets/background.png') no-repeat center center fixed;
+    background-size: cover;
+    color: #fff;
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    text-align: center;
+    color: #fff;
+    margin: 20px 0 5px;
+    font-size: 40px;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.8);
+    position: relative;
+    z-index: 10;
+    letter-spacing: 1px;
+  }
+  
+  .subtitle {
+    text-align: center;
+    color: #fff;
+    margin: 0 0 15px;
+    font-size: 18px;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+    position: relative;
+    z-index: 10;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+    position: relative;
+    z-index: 10;
+  }
+  
+  button {
+    font-size: 18px;
+    padding: 12px 28px;
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 30px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.1s, box-shadow 0.2s, background 0.2s;
+    background: rgba(102, 126, 234, 0.85);
+    color: white;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+  }
+  
+  button:hover { 
+    transform: translateY(-2px); 
+    box-shadow: 0 6px 14px rgba(0,0,0,0.5);
+    background: rgba(102, 126, 234, 1);
+  }
+  
+  button:active { transform: translateY(0); }
+
+  .score {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+    margin: 10px 0;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    position: relative;
+    z-index: 10;
+  }
+
+  /* Поле с карточками-монетками в центре — без белой подложки */
+  .cards-container {
+    position: relative;
+    width: 90%;
+    max-width: 1100px;
+    margin: 10px auto 20px;
+    min-height: 220px;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 15px;
+  }
+
+  .cards-pool {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 180px;
+    padding: 10px;
+  }
+
+  /* Зоны сортировки (корзинки) в нижних углах */
+  .zones-container {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 260px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .zone {
+    position: absolute;
+    bottom: 0;
+    width: 380px;
+    height: 250px;
+    border-radius: 16px;
+    transition: transform 0.2s;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 15px;
+  }
+
+  .zone h2 {
+    margin: 0 0 5px;
+    font-size: 26px;
+    color: #fff;
+    text-shadow: 2px 2px 5px rgba(0,0,0,0.9);
+    background: rgba(0,0,0,0.45);
+    padding: 6px 22px;
+    border-radius: 20px;
+    z-index: 10;
+    letter-spacing: 1px;
+  }
+
+  #zone-prichastie {
+    left: 30px;
+    background: url('assets/basket-left.png') no-repeat center bottom;
+    background-size: contain;
+  }
+
+  #zone-deeprichastie {
+    right: 30px;
+    background: url('assets/basket-right.png') no-repeat center bottom;
+    background-size: contain;
+  }
+
+  .zone.drag-over {
+    transform: scale(1.07);
+  }
+
+  /* Карточка-монетка с подложкой под текстом */
+  .coin {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: url('assets/item.png') no-repeat center center;
+    background-size: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: grab;
+    user-select: none;
+    box-shadow: 
+      0 4px 8px rgba(0,0,0,0.4),
+      inset 0 2px 4px rgba(255,255,255,0.3),
+      inset 0 -2px 4px rgba(0,0,0,0.2);
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Полупрозрачная подложка под текстом — не перекрывает всю монетку */
+  .coin::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 85%;
+    height: 55%;
+    background: radial-gradient(ellipse at center, rgba(255,255,240,0.85) 0%, rgba(255,255,240,0.7) 60%, rgba(255,255,240,0) 100%);
+    border-radius: 50%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  
+  .coin:hover { 
+    transform: scale(1.1) rotate(-3deg); 
+    box-shadow: 
+      0 8px 18px rgba(0,0,0,0.5),
+      inset 0 2px 4px rgba(255,255,255,0.3),
+      inset 0 -2px 4px rgba(0,0,0,0.2);
+    z-index: 30;
+  }
+  
+  .coin.dragging { 
+    opacity: 0.5; 
+    transform: scale(1.15);
+  }
+
+  .coin.fading-out {
+    animation: fadeOut 0.5s forwards;
+  }
+
+  .coin.bouncing-back {
+    animation: bounceBack 0.6s;
+  }
+
+  @keyframes fadeOut {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.7; }
+    100% { transform: scale(0); opacity: 0; }
+  }
+
+  @keyframes bounceBack {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.2) rotate(10deg); }
+    60% { transform: scale(0.9) rotate(-5deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+
+  /* Текст монетки — поверх подложки */
+  .coin-text {
+    position: relative;
+    z-index: 2;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #2a1a00;
+    text-shadow: 
+      0 1px 0 rgba(255,255,255,0.5),
+      0 -1px 0 rgba(255,255,255,0.3);
+    line-height: 1.2;
+    word-break: break-word;
+    max-width: 100%;
+  }
+
+  /* Итоговое окно статистики */
+  .result-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .result-overlay.show {
+    display: flex;
+  }
+
+  .result {
+    text-align: center;
+    font-size: 20px;
+    font-weight: 600;
+    padding: 30px 40px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.97);
+    border: 4px solid #667eea;
+    max-width: 650px;
+    width: 90%;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    color: #222;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+
+  .result h3 {
+    margin: 0 0 15px;
+    font-size: 28px;
+    color: #2a3d7a;
+  }
+
+  .result .final-score {
+    font-size: 24px;
+    color: #38a169;
+    margin: 10px 0 20px;
+  }
+
+  .result .errors-block {
+    text-align: left;
+    margin: 15px 0;
+    padding: 15px;
+    background: #fff5f5;
+    border-left: 5px solid #e53e3e;
+    border-radius: 8px;
+  }
+
+  .result .errors-block h4 {
+    margin: 0 0 10px;
+    color: #c53030;
+    font-size: 20px;
+  }
+
+  .result .error-item {
+    padding: 6px 10px;
+    margin: 5px 0;
+    background: #fff;
+    border-radius: 6px;
+    border: 1px solid #fed7d7;
+    font-size: 16px;
+  }
+
+  .result .error-item .word {
+    font-weight: 700;
+    color: #742a2a;
+  }
+
+  .result .error-item .correct-answer {
+    color: #2f855a;
+    font-weight: 600;
+  }
+
+  .result .error-item .attempts {
+    color: #718096;
+    font-size: 14px;
+    font-style: italic;
+  }
+
+  .result .no-errors {
+    color: #38a169;
+    font-size: 22px;
+    margin: 20px 0;
+  }
+
+  .result .close-btn {
+    margin-top: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 25px;
+    font-size: 18px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .result .close-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+
+  @media (max-width: 900px) {
+    .zone {
+      width: 45%;
+      height: 200px;
+    }
+    #zone-prichastie { left: 10px; }
+    #zone-deeprichastie { right: 10px; }
+    h1 { font-size: 28px; }
+    .coin { 
+      width: 120px; 
+      height: 120px; 
+    }
+    .coin-text {
+      font-size: 13px;
+      padding: 10px 10px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h1>Причастие или деепричастие?</h1>
+<p class="subtitle">Перетащи монетки в нужную корзину. Русский язык, 7 класс.</p>
+
+<div class="controls">
+  <button onclick="showStats()">📊 Статистика</button>
+  <button onclick="resetGame()">🔄 Начать заново</button>
+</div>
+
+<div class="score" id="score">Правильно: 0 | Ошибок: 0 | Осталось: 15</div>
+
+<!-- Поле с карточками-монетками -->
+<div class="cards-container">
+  <div class="cards-pool" id="pool"></div>
+</div>
+
+<!-- Зоны сортировки в нижних углах -->
+<div class="zones-container">
+  <div class="zone" id="zone-prichastie" data-category="prichastie">
+    <h2>Причастие</h2>
+  </div>
+  
+  <div class="zone" id="zone-deeprichastie" data-category="deeprichastie">
+    <h2>Деепричастие</h2>
+  </div>
+</div>
+
+<!-- Оверлей со статистикой -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result" id="result"></div>
+</div>
+
+<script>
+  const cardsData = [
+    { text: "читающий книгу",        category: "prichastie" },
+    { text: "прочитанная повесть",    category: "prichastie" },
+    { text: "бегущий по дороге",      category: "prichastie" },
+    { text: "написанное сочинение",   category: "prichastie" },
+    { text: "летящий самолёт",        category: "prichastie" },
+    { text: "разбитая ваза",          category: "prichastie" },
+    { text: "поющий соловей",         category: "prichastie" },
+    { text: "читая книгу",            category: "deeprichastie" },
+    { text: "пробежав по дороге",     category: "deeprichastie" },
+    { text: "написав сочинение",      category: "deeprichastie" },
+    { text: "летя в самолёте",        category: "deeprichastie" },
+    { text: "разбив вазу",            category: "deeprichastie" },
+    { text: "напевая песню",          category: "deeprichastie" },
+    { text: "открыв тетрадь",         category: "deeprichastie" },
+    { text: "задумавшись",            category: "deeprichastie" }
+  ];
+
+  let correctCount = 0;
+  let errorCount = 0;
+  const errorMap = {};
+  const totalWords = cardsData.length;
+
+  let draggedCard = null;
+  let touchDraggedCard = null;
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function updateScore() {
+    const remaining = document.querySelectorAll("#pool .coin").length;
+    document.getElementById("score").textContent = 
+      `Правильно: ${correctCount} | Ошибок: ${errorCount} | Осталось: ${remaining}`;
+  }
+
+  function createCoin(data) {
+    const el = document.createElement("div");
+    el.className = "coin";
+    el.dataset.category = data.category;
+    el.dataset.text = data.text;
+    el.draggable = true;
+
+    // Текст вынесен в отдельный элемент для правильного позиционирования поверх подложки
+    const textEl = document.createElement("div");
+    textEl.className = "coin-text";
+    textEl.textContent = data.text;
+    el.appendChild(textEl);
+
+    el.addEventListener("dragstart", e => {
+      draggedCard = el;
+      el.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", data.category);
+    });
+    
+    el.addEventListener("dragend", () => {
+      el.classList.remove("dragging");
+      draggedCard = null;
+    });
+
+    el.addEventListener("touchstart", handleTouchStart, {passive: false});
+    el.addEventListener("touchmove", handleTouchMove, {passive: false});
+    el.addEventListener("touchend", handleTouchEnd, {passive: false});
+
+    return el;
+  }
+
+  function handleTouchStart(e) {
+    touchDraggedCard = e.target.closest(".coin");
+    if (!touchDraggedCard) return;
+    touchDraggedCard.classList.add("dragging");
+    e.preventDefault();
+  }
+
+  function handleTouchMove(e) {
+    if (!touchDraggedCard) return;
+    e.preventDefault();
+  }
+
+  function handleTouchEnd(e) {
+    if (!touchDraggedCard) return;
+    touchDraggedCard.classList.remove("dragging");
+    const touch = e.changedTouches[0];
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    const zone = target ? target.closest(".zone") : null;
+    
+    if (zone) {
+      processDrop(touchDraggedCard, zone);
+    }
+    touchDraggedCard = null;
+  }
+
+  function processDrop(card, zone) {
+    const cardCategory = card.dataset.category;
+    const zoneCategory = zone.dataset.category;
+    const cardText = card.dataset.text;
+
+    if (cardCategory === zoneCategory) {
+      correctCount++;
+      card.classList.add("fading-out");
+      setTimeout(() => {
+        if (card.parentElement) card.parentElement.removeChild(card);
+        updateScore();
+        checkGameEnd();
+      }, 500);
+    } else {
+      errorCount++;
+      if (!errorMap[cardText]) {
+        errorMap[cardText] = { 
+          correctCategory: cardCategory, 
+          attempts: 0 
+        };
+      }
+      errorMap[cardText].attempts++;
+      
+      card.classList.add("bouncing-back");
+      setTimeout(() => {
+        card.classList.remove("bouncing-back");
+        const pool = document.getElementById("pool");
+        pool.appendChild(card);
+        updateScore();
+      }, 600);
+    }
+  }
+
+  function checkGameEnd() {
+    const remaining = document.querySelectorAll("#pool .coin").length;
+    if (remaining === 0) {
+      setTimeout(() => showStats(true), 700);
+    }
+  }
+
+  function setupDropZones() {
+    const zones = document.querySelectorAll(".zone");
+    
+    zones.forEach(zone => {
+      zone.addEventListener("dragover", e => {
+        e.preventDefault();
+        zone.classList.add("drag-over");
+      });
+      
+      zone.addEventListener("dragleave", () => {
+        zone.classList.remove("drag-over");
+      });
+      
+      zone.addEventListener("drop", e => {
+        e.preventDefault();
+        zone.classList.remove("drag-over");
+        if (draggedCard) {
+          processDrop(draggedCard, zone);
+        }
+      });
+    });
+  }
+
+  function getCategoryName(cat) {
+    return cat === "prichastie" ? "Причастие" : "Деепричастие";
+  }
+
+  function showStats(autoEnd = false) {
+    const overlay = document.getElementById("resultOverlay");
+    const result = document.getElementById("result");
+    
+    const totalAttempts = correctCount + errorCount;
+    const accuracy = totalAttempts > 0 
+      ? Math.round((correctCount / totalAttempts) * 100) 
+      : 0;
+
+    let html = `<h3>${autoEnd ? '🎉 Игра завершена!' : ' Текущая статистика'}</h3>`;
+    html += `<div class="final-score">Правильно: ${correctCount} | Ошибок: ${errorCount} | Точность: ${accuracy}%</div>`;
+
+    const errorKeys = Object.keys(errorMap);
+    if (errorKeys.length > 0) {
+      html += `<div class="errors-block">`;
+      html += `<h4>⚠️ Слова, в которых были ошибки (${errorKeys.length}):</h4>`;
+      
+      errorKeys.sort((a, b) => errorMap[b].attempts - errorMap[a].attempts);
+      
+      errorKeys.forEach(word => {
+        const info = errorMap[word];
+        html += `<div class="error-item">`;
+        html += `<span class="word">«${word}»</span> — это `;
+        html += `<span class="correct-answer">${getCategoryName(info.correctCategory)}</span>`;
+        html += ` <span class="attempts">(ошибок: ${info.attempts})</span>`;
+        html += `</div>`;
+      });
+      
+      html += `</div>`;
+    } else {
+      html += `<div class="no-errors">✨ Ошибок не было! Отличная работа!</div>`;
+    }
+
+    if (autoEnd) {
+      const remaining = document.querySelectorAll("#pool .coin").length;
+      if (remaining === 0 && errorKeys.length === 0) {
+        html += `<div style="font-size:22px; color:#2f855a; margin-top:15px;">🏆 Безупречный результат! Все слова распределены верно с первой попытки!</div>`;
+      } else if (remaining === 0) {
+        html += `<div style="font-size:20px; color:#2a3d7a; margin-top:15px;">Все монетки распределены. Посмотри список ошибок выше и запомни правила!</div>`;
+      }
+    }
+
+    html += `<button class="close-btn" onclick="closeStats()">Закрыть</button>`;
+    
+    result.innerHTML = html;
+    overlay.classList.add("show");
+  }
+
+  function closeStats() {
+    document.getElementById("resultOverlay").classList.remove("show");
+  }
+
+  function resetGame() {
+    const pool = document.getElementById("pool");
+    pool.innerHTML = "";
+    correctCount = 0;
+    errorCount = 0;
+    for (const key in errorMap) delete errorMap[key];
+    
+    const shuffled = shuffle(cardsData);
+    shuffled.forEach(data => pool.appendChild(createCoin(data)));
+    updateScore();
+    closeStats();
+  }
+
+  setupDropZones();
+  resetGame();
+</script>
+
+</body>
+</html>
